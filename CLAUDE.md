@@ -116,3 +116,18 @@ innan produktionssiffror tolkas. Efter rättningen är högsta kvarvarande värd
 **Obs:** rättningen gjordes bara i portalens databas. Felet finns kvar i Comtech,
 så en omimport av samma period kan skriva tillbaka liter-värdena — verifiera
 extremvärden efter varje import tills källan är rättad.
+
+### Funktionerna körde i USA (iad1) mot databasen i Stockholm
+
+2026-12-11 rapporterade Serwent att skjemaet blivit väldigt segt. Orsak:
+`vercel.json` saknade `regions`, så Vercel körde alla serverfunktioner i iad1
+(Washington) medan Supabase ligger i eu-north-1. Varje databasanrop och varje
+Kartverket-uppslag gick över Atlanten — formulärsidan tog ~0,8 s att börja
+svara och inskicket gör ett tiotal databasanrop i följd.
+
+**Fix:** `"regions": ["arn1"]` i `vercel.json`. Middleware hoppar dessutom
+över `getUser()` på de publika skjema-vägarna (`/embed`, `/api/address`,
+`/api/orders/submit`, `/api/tracking`, `/api/embed`).
+
+**Kontroll:** `curl -sD - -o /dev/null https://colead-serwent.vercel.app/embed/bestilling | grep x-vercel-id`
+ska ge `arn1::arn1::…`, inte `arn1::iad1::…`.

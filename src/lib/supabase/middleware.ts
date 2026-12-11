@@ -1,7 +1,22 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
+// Publika vägar som kunderna använder i det inbäddade skjemaet. De behöver
+// ingen inloggning, så vi hoppar över getUser() (ett anrop till Supabase Auth
+// per förfrågan för inloggade besökare).
+const PUBLIC_FORM_PATHS = [
+  "/embed",
+  "/api/embed",
+  "/api/address",
+  "/api/orders/submit",
+  "/api/tracking",
+]
+
 export async function updateSession(request: NextRequest) {
+  if (PUBLIC_FORM_PATHS.some((p) => request.nextUrl.pathname.startsWith(p))) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
